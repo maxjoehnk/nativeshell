@@ -8,11 +8,16 @@ use std::{
 use crate::{error::IOResultExt, BuildError, BuildResult, FileOperation};
 
 pub(super) fn get_artifacts_dir() -> BuildResult<PathBuf> {
-    let out_dir: PathBuf = std::env::var("OUT_DIR").unwrap().into();
-    let artifacts_dir = out_dir.join("../../../");
+    let out_dir = env::var("OUT_DIR").unwrap();
+    let out_dir = Path::new(&out_dir);
+    let build_pos = out_dir.components().position(|c| c.as_os_str() == "build").unwrap();
+
+    let len = out_dir.ancestors().count();
+    let artifacts_dir = out_dir.ancestors().nth(len - build_pos).unwrap().to_path_buf();
     let artifacts_dir = artifacts_dir
         .canonicalize()
         .wrap_error(FileOperation::Canonicalize, || artifacts_dir)?;
+
     Ok(artifacts_dir)
 }
 
